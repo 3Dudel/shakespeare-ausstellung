@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Audioguide – Raum 3</title>
+<style>
+  body {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #3b2a1a;
+    font-family: "Times New Roman", Georgia, serif;
+    color: #2b1d0e;
+  }
+  main {
+    width: min(90vw, 520px);
+    box-sizing: border-box;
+    padding: 30px 24px;
+    text-align: center;
+    background: #f1e4c3;
+    border: 8px double #5a3e22;
+    box-shadow: 0 0 60px rgba(90, 62, 34, .45) inset, 0 12px 30px rgba(0, 0, 0, .6);
+  }
+  h1 {
+    margin: 0;
+    font-size: clamp(2.2rem, 10vw, 3.4rem);
+    font-variant: small-caps;
+    letter-spacing: 3px;
+  }
+  .unterzeile {
+    margin: 6px 0 24px;
+    padding: 6px 0;
+    border-top: 2px solid #5a3e22;
+    border-bottom: 2px solid #5a3e22;
+    font-style: italic;
+  }
+  button {
+    font: bold 1.2rem "Times New Roman", Georgia, serif;
+    padding: 18px 10px;
+    background: #7a1f16;
+    color: #f8edd0;
+    border: 4px ridge #b08a4e;
+    cursor: pointer;
+  }
+  button:active { border-style: inset; }
+  #status { min-height: 1.5em; margin: 20px 0 0; font-size: 1.1rem; }
+  #zeit { font-family: "Courier New", monospace; font-size: 1.4rem; margin: 8px 0 0; min-height: 1.5em; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Audioguide</h1>
+  <p class="unterzeile">Raum 3</p>
+
+  <button id="knopf">Führung starten</button>
+
+  <p id="status" aria-live="polite">Gerät bereit.</p>
+  <p id="zeit"></p>
+
+  <audio id="ton" src="raum-3.mp3" preload="metadata"></audio>
+</main>
+
+<script>
+  const ton = document.getElementById("ton");
+  const knopf = document.getElementById("knopf");
+  const status = document.getElementById("status");
+  const zeit = document.getElementById("zeit");
+
+  const format = s =>
+    Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0");
+
+  function fehler() {
+    status.textContent = "Die Datei raum-3.mp3 konnte nicht abgespielt werden.";
+    knopf.textContent = "Erneut versuchen";
+  }
+
+  knopf.addEventListener("click", () => {
+    if (!ton.paused) {
+      ton.pause();
+      return;
+    }
+    if (ton.error) ton.load();
+    ton.play().catch(e => { if (e.name !== "AbortError") fehler(); });
+  });
+
+  ton.addEventListener("play", () => {
+    status.textContent = "Die Führung läuft.";
+    knopf.textContent = "Anhalten";
+  });
+
+  ton.addEventListener("pause", () => {
+    if (ton.ended) return;
+    status.textContent = "Angehalten.";
+    knopf.textContent = "Fortsetzen";
+  });
+
+  ton.addEventListener("timeupdate", () => {
+    if (!isFinite(ton.duration)) return;
+    zeit.textContent = format(ton.currentTime) + " / " + format(ton.duration);
+  });
+
+  ton.addEventListener("ended", () => {
+    status.textContent = "Ende der Führung für Raum 3.";
+    knopf.textContent = "Noch einmal hören";
+  });
+</script>
+</body>
+</html>
