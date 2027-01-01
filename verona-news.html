@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Verona News</title>
+<style>
+  body {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #3b2a1a;
+    font-family: "Times New Roman", Georgia, serif;
+    color: #2b1d0e;
+  }
+  main {
+    width: min(90vw, 520px);
+    box-sizing: border-box;
+    padding: 30px 24px;
+    text-align: center;
+    background: #f1e4c3;
+    border: 8px double #5a3e22;
+    box-shadow: 0 0 60px rgba(90, 62, 34, .45) inset, 0 12px 30px rgba(0, 0, 0, .6);
+  }
+  h1 {
+    margin: 0;
+    font-size: clamp(2.2rem, 10vw, 3.4rem);
+    font-variant: small-caps;
+    letter-spacing: 3px;
+  }
+  .unterzeile {
+    margin: 6px 0 24px;
+    padding: 6px 0;
+    border-top: 2px solid #5a3e22;
+    border-bottom: 2px solid #5a3e22;
+    font-style: italic;
+  }
+  button {
+    font: bold 1.2rem "Times New Roman", Georgia, serif;
+    padding: 12px 26px;
+    background: #7a1f16;
+    color: #f8edd0;
+    border: 4px ridge #b08a4e;
+    cursor: pointer;
+  }
+  button:active { border-style: inset; }
+  button:disabled { opacity: .6; cursor: default; }
+  #status { min-height: 1.5em; margin: 20px 0 0; font-size: 1.1rem; }
+  #zeit { font-family: "Courier New", monospace; font-size: 1.4rem; margin: 8px 0 0; }
+  .live::before {
+    content: "●";
+    color: #b3180c;
+    margin-right: 8px;
+    animation: blinken 1s steps(1) infinite;
+  }
+  @keyframes blinken { 50% { opacity: 0; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Verona News</h1>
+  <p class="unterzeile">Der Rundfunk Ihres Vertrauens</p>
+
+  <button id="knopf">Livestream starten</button>
+
+  <p id="status" aria-live="polite">Empfänger bereit.</p>
+  <p id="zeit"></p>
+
+  <audio id="ton" src="verona-news-final.mp3" preload="auto"></audio>
+</main>
+
+<script>
+  const ton = document.getElementById("ton");
+  const knopf = document.getElementById("knopf");
+  const status = document.getElementById("status");
+  const zeit = document.getElementById("zeit");
+
+  function fehler() {
+    status.className = "";
+    status.textContent = "Kein Empfang. Liegt verona-news-final.mp3 im selben Ordner?";
+    knopf.disabled = false;
+    knopf.textContent = "Erneut versuchen";
+  }
+
+  knopf.addEventListener("click", () => {
+    knopf.disabled = true;
+    status.className = "";
+    status.textContent = "Röhren werden vorgewärmt …";
+    zeit.textContent = "";
+
+    // Sofort stumm starten, damit der Browser die Wiedergabe erlaubt
+    ton.load();
+    ton.muted = true;
+    const start = ton.play();
+
+    setTimeout(() => { status.textContent = "Sender wird gesucht …"; }, 1200);
+
+    setTimeout(() => {
+      start.then(() => {
+        ton.currentTime = 0;
+        ton.muted = false;
+        return ton.play();
+      }).then(() => {
+        status.className = "live";
+        status.textContent = "LIVE auf Sendung";
+        knopf.textContent = "Sie hören Verona News";
+      }).catch(fehler);
+    }, 2800);
+  });
+
+  ton.addEventListener("timeupdate", () => {
+    if (ton.muted) return;
+    const s = Math.floor(ton.currentTime);
+    zeit.textContent =
+      String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
+  });
+
+  ton.addEventListener("ended", () => {
+    if (ton.muted) return;
+    status.className = "";
+    status.textContent = "Sendeschluss. Vielen Dank fürs Zuhören.";
+    knopf.disabled = false;
+    knopf.textContent = "Livestream neu starten";
+  });
+</script>
+</body>
+</html>
